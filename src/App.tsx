@@ -188,7 +188,7 @@ export default function App() {
               <div className="text-[10px] font-semibold tracking-wider text-slate-400">
                 1P PUNTUACIÓN
               </div>
-              <div className="font-mono-tabular text-lg font-bold text-amber-400 md:text-xl">
+              <div className="font-mono-tabular text-sm font-bold text-amber-400 md:text-base">
                 {String(hud?.score ?? 0).padStart(7, '0')}
               </div>
             </div>
@@ -197,7 +197,7 @@ export default function App() {
               <div className="text-[10px] font-semibold tracking-wider text-slate-400">
                 RÉCORD ARCADE
               </div>
-              <div className="font-mono-tabular text-lg font-bold text-slate-100 md:text-xl">
+              <div className="font-mono-tabular text-sm font-bold text-slate-100 md:text-base">
                 {String(hud?.hiScore ?? 0).padStart(7, '0')}
               </div>
             </div>
@@ -212,13 +212,13 @@ export default function App() {
             </div>
 
             <div className="flex items-center justify-between gap-2">
-              <div>
+              <div className="min-w-0">
                 <div className="text-[10px] font-semibold tracking-wider text-slate-400">
                   VIDAS · SOMBRERO
                 </div>
-                <div className="font-mono-tabular text-sm font-bold text-slate-100">
+                <div className="font-mono-tabular truncate text-[11px] font-bold text-slate-100">
                   {'★'.repeat(Math.max(0, hud?.lives ?? 3))} ·{' '}
-                  {hud?.hasHat ? 'Listo' : 'En vuelo'}
+                  {hud?.hasHat ? 'Listo' : 'Vuelo'}
                 </div>
               </div>
 
@@ -240,9 +240,9 @@ export default function App() {
             <div className="grid grid-cols-1 gap-3 border-b border-slate-800/80 bg-[#0B101C] px-3 py-2 md:grid-cols-12 md:px-5">
               {/* Player HP & Groove */}
               <div className="flex flex-col gap-1.5 md:col-span-5">
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="text-slate-200">SMOOTH HERO · HP</span>
-                  <span className="font-mono-tabular text-slate-300">
+                <div className="flex items-center justify-between gap-2 text-xs font-semibold">
+                  <span className="text-slate-200 whitespace-nowrap">SMOOTH HERO · HP</span>
+                  <span className="font-mono-tabular text-[10px] text-slate-300 whitespace-nowrap">
                     {hud.hp}/{hud.maxHp} · RITMO {hud.groove}%
                   </span>
                 </div>
@@ -276,7 +276,7 @@ export default function App() {
                         JEFE: {hud.bossName} ({hud.bossTitle})
                         {hud.bossShielded ? ' · ESCUDO ACTIVO' : ' · VULNERABLE'}
                       </span>
-                      <span className="font-mono-tabular text-slate-300">
+                      <span className="font-mono-tabular text-[10px] text-slate-300 whitespace-nowrap">
                         {hud.bossHp}/{hud.bossMaxHp}
                       </span>
                     </div>
@@ -293,7 +293,7 @@ export default function App() {
                           <span className="text-purple-400">
                             SEGUNDO JEFE: {hud.secondBossName}
                           </span>
-                          <span className="font-mono-tabular text-slate-300">
+                          <span className="font-mono-tabular text-[10px] text-slate-300 whitespace-nowrap">
                             {hud.secondBossHp}/{hud.secondBossMaxHp}
                           </span>
                         </div>
@@ -507,7 +507,7 @@ export default function App() {
                 <h2 className="font-arcade text-5xl text-white">
                   ¡JEFE DERROTADO!
                 </h2>
-                <p className="font-mono-tabular text-sm text-amber-300">
+                <p className="font-mono-tabular text-xs text-amber-300">
                   Puntuación acumulada: {hud.score.toLocaleString('es-ES')} pts
                 </p>
                 <button
@@ -524,7 +524,7 @@ export default function App() {
             {screen === 'GAME_OVER' && hud && (
               <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/88 p-6 text-center">
                 <h2 className="font-arcade text-6xl text-red-500">FIN DEL JUEGO</h2>
-                <p className="font-mono-tabular text-sm text-slate-300">
+                <p className="font-mono-tabular text-xs text-slate-300">
                   Puntuación final: {hud.score.toLocaleString('es-ES')} pts · Nivel {hud.levelIndex + 1}/8
                 </p>
                 <div className="flex gap-3">
@@ -579,13 +579,13 @@ export default function App() {
                   <p className="text-sm leading-relaxed text-slate-300">
                     Con la inclinación antigravedad, el lanzamiento del sombrero fedora y el clímax musical final, El Toro Infernal y El Asesino Sombrío han caído derrotados.
                   </p>
-                  <div className="flex items-center gap-4 border-y border-slate-800 py-2.5 font-mono-tabular text-sm">
+                  <div className="flex flex-wrap items-center gap-3 border-y border-slate-800 py-2.5 font-mono-tabular text-[11px]">
                     <span className="text-slate-300">
-                      Puntuación Final: <strong className="text-amber-400">{hud.score.toLocaleString('es-ES')}</strong>
+                      Puntuación: <strong className="text-amber-400">{hud.score.toLocaleString('es-ES')}</strong>
                     </span>
                     <span aria-hidden="true" className="text-slate-600">·</span>
                     <span className="text-slate-300">
-                      Compases Clímax: <strong className="text-emerald-400">{hud.finaleBeatsHit}/3</strong>
+                      Clímax: <strong className="text-emerald-400">{hud.finaleBeatsHit}/3</strong>
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-3">
@@ -680,32 +680,32 @@ export default function App() {
                 <tbody className="divide-y divide-slate-800 text-slate-200">
                   <tr>
                     <td className="px-3 py-2 font-medium">Moverse / Thriller</td>
-                    <td className="px-3 py-2 font-mono-tabular">Flechas / WASD</td>
+                    <td className="px-3 py-2 font-mono-tabular text-[10px]">Flechas / WASD</td>
                     <td className="px-3 py-2">Stick Izq / Cruceta</td>
                   </tr>
                   <tr>
                     <td className="px-3 py-2 font-medium">Combo Golpe / Patada</td>
-                    <td className="px-3 py-2 font-mono-tabular">Z o J</td>
+                    <td className="px-3 py-2 font-mono-tabular text-[10px]">Z o J</td>
                     <td className="px-3 py-2">Cuadrado / X</td>
                   </tr>
                   <tr>
                     <td className="px-3 py-2 font-medium">Lanzar Sombrero</td>
-                    <td className="px-3 py-2 font-mono-tabular">X o K</td>
+                    <td className="px-3 py-2 font-mono-tabular text-[10px]">X o K</td>
                     <td className="px-3 py-2">Círculo / B</td>
                   </tr>
                   <tr>
                     <td className="px-3 py-2 font-medium">45° Lean / Moonwalk</td>
-                    <td className="px-3 py-2 font-mono-tabular">C o L</td>
+                    <td className="px-3 py-2 font-mono-tabular text-[10px]">C o L</td>
                     <td className="px-3 py-2">L1 / R1 / Cruz (A)</td>
                   </tr>
                   <tr>
                     <td className="px-3 py-2 font-medium">Giro / Pose / Super</td>
-                    <td className="px-3 py-2 font-mono-tabular">Espacio / U</td>
+                    <td className="px-3 py-2 font-mono-tabular text-[10px]">Espacio / U</td>
                     <td className="px-3 py-2">Triángulo / Y</td>
                   </tr>
                   <tr>
                     <td className="px-3 py-2 font-medium">Pausa</td>
-                    <td className="px-3 py-2 font-mono-tabular">Enter / Esc</td>
+                    <td className="px-3 py-2 font-mono-tabular text-[10px]">Enter / Esc</td>
                     <td className="px-3 py-2">Options / Start</td>
                   </tr>
                 </tbody>
