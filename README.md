@@ -31,23 +31,24 @@ Videojuego arcade retro de 8 niveles inspirado en la estética *Smooth Criminal*
 | Giro / Pose / Baile | `Espacio` o `U` | `Triángulo` / `Y` | Botón **BAILE** |
 | Pausa | `Enter` / `Esc` | `Options` / `Start` | Botón Pausa |
 
-## Cómo subir a GitHub y desplegar
+## Cómo subir a GitHub y desplegar en GitHub Pages
 
-1. Inicializa o sube este repositorio a GitHub:
+Este proyecto usa React + TypeScript + Vite, por lo que **GitHub Pages no puede servir directamente la rama `main` sin compilar** (si eliges *Deploy from a branch → main*, verás el README o una página en blanco).
+
+Ya se incluye el flujo automático `.github/workflows/deploy.yml`:
+
+1. Sube todo el proyecto (incluida la carpeta `.github/workflows/deploy.yml`) a tu repositorio en GitHub:
    ```bash
    git init
    git add .
    git commit -m "feat: Smooth Criminal Arcade Beat PWA"
    git branch -M main
-   git remote add origin https://github.com/TU_USUARIO/smooth-criminal-arcade.git
+   git remote add origin https://github.com/TU_USUARIO/TU_REPOSITORIO.git
    git push -u origin main
    ```
-2. Despliega con HTTPS (obligatorio para PWA y Service Workers en iPhone) en Vercel, Netlify, GitHub Pages o Cloud Run:
-   ```bash
-   npm install
-   npm run build
-   ```
-   La carpeta resultante `dist/` contiene toda la aplicación estática y el Service Worker generado.
+2. En tu repositorio de GitHub, ve a **Settings → Pages**.
+3. En **Build and deployment → Source**, selecciona **GitHub Actions** (en lugar de *Deploy from a branch*).
+4. En la pestaña **Actions**, espera ~1 minuto a que termine el workflow **Deploy to GitHub Pages** y abre el enlace generado (`https://TU_USUARIO.github.io/TU_REPOSITORIO/`).
 
 ## Cómo instalar en iPhone como App (PWA)
 

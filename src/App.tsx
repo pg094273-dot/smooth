@@ -22,7 +22,7 @@ import { LEVELS } from './game/levels';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, renderGameScene } from './game/renderer';
 import { GameHUDState } from './game/types';
 
-const FINALE_ART_URL = '/src/assets/images/finale_showdown_art_1795882618309.jpg';
+const FINALE_ART_URL = `${import.meta.env.BASE_URL}src/assets/images/finale_showdown_art_1795882618309.jpg`;
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
