@@ -938,14 +938,14 @@ export class SmoothCriminalEngine {
       return;
     }
 
-    switch (level.boss.danceMechanic) {
-      case 'LEAN_DEFLECT':
+    switch (level.boss.kind) {
+      case 'don_fedora':
         // Don Fedora fires 3-round tommy-gun burst
         arcadeAudio.playGunshot();
         for (let i = -1; i <= 1; i++) {
           this.projectiles.push({
             id: this.nextEntityId++,
-            x: b.x + b.facing * 26,
+            x: b.x + b.facing * 28,
             y: b.y - 58 + i * 16,
             vx: b.facing * 350,
             vy: i * 35,
@@ -955,31 +955,113 @@ export class SmoothCriminalEngine {
           });
         }
         break;
-      case 'SPIN_REFLECT':
-        // Barón del Raíl launches electric rail orbs
+      case 'capo_scarface':
+        // Capo Scarface fires twin street bullets + heavy alley tackle
+        arcadeAudio.playGunshot();
+        for (let i = -1; i <= 1; i += 2) {
+          this.projectiles.push({
+            id: this.nextEntityId++,
+            x: b.x + b.facing * 26,
+            y: b.y - 54,
+            vx: Math.cos(angle + i * 0.14) * 340,
+            vy: Math.sin(angle + i * 0.14) * 340,
+            kind: 'bullet',
+            reflected: false,
+            radius: 9,
+          });
+        }
+        b.vx = Math.cos(angle) * 300;
+        b.vy = Math.sin(angle) * 180;
+        break;
+      case 'lord_zombie':
+        // Señor Zombie hurls cursed green/orange necrotic orbs + lunge
+        for (let i = -1; i <= 1; i += 2) {
+          this.projectiles.push({
+            id: this.nextEntityId++,
+            x: b.x + b.facing * 20,
+            y: b.y - 62,
+            vx: Math.cos(angle + i * 0.22) * 250,
+            vy: Math.sin(angle + i * 0.22) * 250,
+            kind: 'orb',
+            reflected: false,
+            radius: 13,
+          });
+        }
+        b.vx = Math.cos(angle) * 260;
+        b.vy = Math.sin(angle) * 160;
+        break;
+      case 'rail_baron':
+        // Barón del Raíl launches electric rail orbs (reflect with Spin!)
         for (let i = -1; i <= 1; i += 2) {
           this.projectiles.push({
             id: this.nextEntityId++,
             x: b.x,
             y: b.y - 50,
-            vx: Math.cos(angle + i * 0.16) * 280,
-            vy: Math.sin(angle + i * 0.16) * 280,
+            vx: Math.cos(angle + i * 0.16) * 290,
+            vy: Math.sin(angle + i * 0.16) * 290,
             kind: 'orb',
             reflected: false,
             radius: 14,
           });
         }
         break;
-      case 'DUAL_MONSTER_FINALE':
+      case 'phantom_maestro':
+        // Maestro Fantasma sends sweeping opera baton slash waves
+        this.projectiles.push({
+          id: this.nextEntityId++,
+          x: b.x + b.facing * 24,
+          y: b.y - 58,
+          vx: Math.cos(angle) * 350,
+          vy: Math.sin(angle) * 350,
+          kind: 'slash',
+          reflected: false,
+          radius: 18,
+        });
+        b.vx = Math.cos(angle) * 280;
+        b.vy = Math.sin(angle) * 175;
+        break;
+      case 'queen_viper':
+        // Reina Viper throws a 3-way fan of golden razor cards / orbs
+        for (let i = -1; i <= 1; i++) {
+          this.projectiles.push({
+            id: this.nextEntityId++,
+            x: b.x + b.facing * 20,
+            y: b.y - 60,
+            vx: Math.cos(angle + i * 0.24) * 320,
+            vy: Math.sin(angle + i * 0.24) * 320,
+            kind: 'slash',
+            reflected: false,
+            radius: 13,
+          });
+        }
+        break;
+      case 'count_nosferatu':
+        // Conde Nosferatu vanishes into shadow bats and fires dark orbs
+        b.teleportAlpha = 0.35;
+        setTimeout(() => {
+          b.teleportAlpha = 1;
+        }, 260);
+        for (let i = -1; i <= 1; i += 2) {
+          this.projectiles.push({
+            id: this.nextEntityId++,
+            x: b.x,
+            y: b.y - 66,
+            vx: Math.cos(angle + i * 0.18) * 310,
+            vy: Math.sin(angle + i * 0.18) * 310,
+            kind: 'orb',
+            reflected: false,
+            radius: 13,
+          });
+        }
+        b.vx = Math.cos(angle) * 330;
+        b.vy = Math.sin(angle) * 210;
+        break;
+      case 'el_toro':
+      default:
         // El Toro Infernal charges across the cathedral!
         b.vx = Math.cos(angle) * 430;
         b.vy = Math.sin(angle) * 220;
         this.cameraShake = 6;
-        break;
-      default:
-        // Standard boss lunge / shockwave
-        b.vx = Math.cos(angle) * 320;
-        b.vy = Math.sin(angle) * 190;
         break;
     }
   }
