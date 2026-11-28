@@ -1,0 +1,6 @@
+{
+  "name": "Smooth Criminal: Arcade Beat",
+  "description": "Juego arcade retro de 8 niveles inspirado en Smooth Criminal con combate de lanzamiento de sombrero, jefes con mecánicas de baile únicas, soporte para mandos Bluetooth y PWA para iPhone.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
