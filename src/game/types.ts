@@ -113,6 +113,7 @@ export interface EnemyEntity {
   id: number;
   kind: EnemyKind;
   variant: 'normal' | 'brute' | 'shooter';
+  personality: 'rusher' | 'flanker_top' | 'flanker_bottom' | 'sniper';
   x: number;
   y: number;
   vx: number;
@@ -120,10 +121,12 @@ export interface EnemyEntity {
   facing: 1 | -1;
   hp: number;
   maxHp: number;
+  speedMult: number;
   state: 'PATROL' | 'CHASE' | 'WINDUP' | 'ATTACK' | 'STUNNED' | 'HURT' | 'DEAD';
   stateTimer: number;
   animPhase: number;
   attackCooldown: number;
+  lungeCooldown: number;
 }
 
 export interface BossEntity {

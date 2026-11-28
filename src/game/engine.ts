@@ -157,7 +157,7 @@ export class SmoothCriminalEngine {
     this.screen = 'STAGE_INTRO';
     this.stageTimer = 2.1;
 
-    arcadeAudio.startMusic(level.bpm, false, false);
+    arcadeAudio.startMusic(level.bpm, false, false, level.themeKey);
     this.emitHud();
   }
 
@@ -169,7 +169,7 @@ export class SmoothCriminalEngine {
     } else if (this.screen === 'PAUSED') {
       this.screen = 'PLAYING';
       const level = this.getCurrentLevel();
-      arcadeAudio.startMusic(level.bpm, this.bosses.length > 0, false);
+      arcadeAudio.startMusic(level.bpm, this.bosses.length > 0, false, level.themeKey);
       this.emitHud();
     }
   }
@@ -192,35 +192,83 @@ export class SmoothCriminalEngine {
   private spawnWave() {
     const level = this.getCurrentLevel();
     this.enemies = [];
-    const count = level.enemiesPerWave + (this.wave - 1);
+    const count = level.enemiesPerWave + this.wave + Math.floor(this.levelIndex * 0.6);
+    const personalities: EnemyEntity['personality'][] = [
+      'rusher',
+      'flanker_top',
+      'flanker_bottom',
+      'sniper',
+    ];
+
     for (let i = 0; i < count; i++) {
-      const side = i % 2 === 0 ? 1 : -1;
-      const x = side > 0 ? CANVAS_WIDTH + 40 + i * 55 : -40 - i * 55;
-      const y = FLOOR_TOP + 35 + ((i * 47) % (FLOOR_BOTTOM - FLOOR_TOP - 45));
+      // Randomized entry vectors (left edge, right edge, or upper ambush drop-in — never neat rows!)
+      const spawnRoll = Math.random();
+      let x: number;
+      let y: number;
+      if (spawnRoll < 0.38) {
+        x = -35 - Math.random() * 210;
+        y = FLOOR_TOP + 22 + Math.random() * (FLOOR_BOTTOM - FLOOR_TOP - 32);
+      } else if (spawnRoll < 0.76) {
+        x = CANVAS_WIDTH + 35 + Math.random() * 210;
+        y = FLOOR_TOP + 22 + Math.random() * (FLOOR_BOTTOM - FLOOR_TOP - 32);
+      } else {
+        // Ambush from background doorways / shadows at random X
+        x = 90 + Math.random() * (CANVAS_WIDTH - 180);
+        y = FLOOR_TOP + 12 + Math.random() * 28;
+      }
+
+      // Avoid stacking two enemies right on top of each other
+      for (let attempts = 0; attempts < 5; attempts++) {
+        const tooClose = this.enemies.some(
+          (other) => Math.hypot(other.x - x, other.y - y) < 48
+        );
+        if (!tooClose) break;
+        x += (Math.random() - 0.5) * 90;
+        y = Math.max(
+          FLOOR_TOP + 20,
+          Math.min(FLOOR_BOTTOM - 10, y + (Math.random() - 0.5) * 70)
+        );
+      }
+
       const kind: EnemyKind =
-        level.secondaryEnemy && i % 2 === 1 ? level.secondaryEnemy : level.primaryEnemy;
+        level.secondaryEnemy && Math.random() < 0.48
+          ? level.secondaryEnemy
+          : level.primaryEnemy;
+
+      const variantRoll = Math.random();
       const variant =
-        kind === 'gangster' && i % 3 === 1
+        kind === 'gangster' && variantRoll < 0.36
           ? 'shooter'
-          : i % 4 === 3
+          : variantRoll > 0.74
             ? 'brute'
             : 'normal';
-      const baseHp = variant === 'brute' ? 75 : 48;
+
+      const personality =
+        variant === 'shooter'
+          ? 'sniper'
+          : personalities[Math.floor(Math.random() * 3)];
+
+      const baseHp = variant === 'brute' ? 92 : variant === 'shooter' ? 56 : 62;
+      const totalHp = baseHp + this.levelIndex * 9;
+
       this.enemies.push({
         id: this.nextEntityId++,
         kind,
         variant,
+        personality,
         x,
         y,
         vx: 0,
         vy: 0,
-        facing: side > 0 ? -1 : 1,
-        hp: baseHp + this.levelIndex * 6,
-        maxHp: baseHp + this.levelIndex * 6,
+        facing: x > this.player.x ? -1 : 1,
+        hp: totalHp,
+        maxHp: totalHp,
+        speedMult: 0.92 + Math.random() * 0.42,
         state: 'CHASE',
         stateTimer: 0,
         animPhase: Math.random() * 6,
-        attackCooldown: 0.9 + Math.random() * 0.9,
+        attackCooldown: 0.55 + Math.random() * 0.9,
+        lungeCooldown: 1.5 + Math.random() * 2.5,
       });
     }
   }
@@ -280,7 +328,7 @@ export class SmoothCriminalEngine {
     }
 
     this.setupDanceChallenge(level);
-    arcadeAudio.startMusic(level.bpm + 6, true, false);
+    arcadeAudio.startMusic(level.bpm + 6, true, false, level.themeKey);
     this.emitHud();
   }
 
@@ -478,7 +526,7 @@ export class SmoothCriminalEngine {
       } else {
         p.action = 'SPIN';
         p.actionTimer = 0.28;
-        arcadeAudio.playHatThrow();
+        arcadeAudio.playSpinWhoosh();
         this.performMeleeHit(24, 88, true);
       }
     }
@@ -699,50 +747,99 @@ export class SmoothCriminalEngine {
 
   private updateEnemies(dt: number) {
     const p = this.player;
+    const lvlScale = 1 + this.levelIndex * 0.045;
+
     for (const e of this.enemies) {
       if (e.state === 'DEAD') continue;
-      e.animPhase += dt * (e.kind === 'zombie' ? 2.6 : 4.0);
+      e.animPhase += dt * (e.kind === 'zombie' ? 3.0 : 4.4) * e.speedMult;
 
       if (e.stateTimer > 0) {
         e.stateTimer -= dt;
-        if (e.stateTimer <= 0 && (e.state === 'HURT' || e.state === 'STUNNED')) {
+        if (e.state === 'ATTACK') {
+          e.x += e.vx * dt;
+          e.y += e.vy * dt;
+          if (Math.hypot(e.x - p.x, e.y - p.y) < 46 && e.attackCooldown <= 0) {
+            e.attackCooldown = 0.95;
+            this.damagePlayer(e.variant === 'brute' ? 16 : 11);
+          }
+        }
+        if (e.stateTimer <= 0 && (e.state === 'HURT' || e.state === 'STUNNED' || e.state === 'ATTACK')) {
+          e.vx = 0;
+          e.vy = 0;
           e.state = 'CHASE';
         }
         continue;
       }
 
       if (e.attackCooldown > 0) e.attackCooldown -= dt;
+      if (e.lungeCooldown > 0) e.lungeCooldown -= dt;
 
       const dx = p.x - e.x;
       const dy = p.y - e.y;
       const dist = Math.hypot(dx, dy);
       e.facing = dx >= 0 ? 1 : -1;
 
-      if (e.variant === 'shooter' && dist < 440 && Math.abs(dy) < 34) {
-        // Gangster Shooter fires tommy gun bullet
-        if (e.attackCooldown <= 0) {
-          e.attackCooldown = 2.3;
-          arcadeAudio.playGunshot();
-          this.projectiles.push({
-            id: this.nextEntityId++,
-            x: e.x + e.facing * 28,
-            y: e.y - 56,
-            vx: e.facing * 320,
-            vy: 0,
-            kind: 'bullet',
-            reflected: false,
-            radius: 8,
-          });
-        } else if (dist < 170) {
-          e.x -= e.facing * 80 * dt;
+      if (e.variant === 'shooter' && dist < 500) {
+        // Gangster Shooter: strafes vertically to line up shots and fires brisk bursts
+        if (Math.abs(dy) < 28 && dist > 120) {
+          if (e.attackCooldown <= 0) {
+            e.attackCooldown = Math.max(1.25, 1.95 - this.levelIndex * 0.08);
+            arcadeAudio.playGunshot();
+            this.projectiles.push({
+              id: this.nextEntityId++,
+              x: e.x + e.facing * 28,
+              y: e.y - 56,
+              vx: e.facing * (340 + this.levelIndex * 14),
+              vy: (Math.random() - 0.5) * 35,
+              kind: 'bullet',
+              reflected: false,
+              radius: 8,
+            });
+          } else if (dist < 190) {
+            e.x -= e.facing * 105 * e.speedMult * dt;
+          }
+        } else {
+          const targetY = p.y + (Math.random() < 0.02 ? (Math.random() - 0.5) * 40 : 0);
+          e.y += Math.sign(targetY - e.y) * 115 * e.speedMult * dt;
+          if (dist > 360) e.x += e.facing * 95 * e.speedMult * dt;
         }
-      } else if (dist > 56 || Math.abs(dy) > 22) {
-        const speed = e.kind === 'zombie' ? 88 : 118;
-        e.x += Math.sign(dx) * speed * dt;
-        e.y += Math.sign(dy) * speed * 0.72 * dt;
-      } else if (e.attackCooldown <= 0) {
-        e.attackCooldown = 1.45;
-        this.damagePlayer(e.variant === 'brute' ? 14 : 9);
+      } else {
+        // Flanking offsets so enemies surround MJ instead of lining up in a row!
+        let targetOffsetX = 0;
+        let targetOffsetY = 0;
+        if (dist > 105) {
+          if (e.personality === 'flanker_top') {
+            targetOffsetX = -e.facing * 45;
+            targetOffsetY = -58;
+          } else if (e.personality === 'flanker_bottom') {
+            targetOffsetX = -e.facing * 45;
+            targetOffsetY = 58;
+          }
+        }
+
+        const tx = p.x + targetOffsetX - e.x;
+        const ty = p.y + targetOffsetY - e.y;
+        const tDist = Math.hypot(tx, ty);
+
+        // Zombie / Mobster sudden aggressive lunge when mid-range!
+        if (dist > 95 && dist < 210 && Math.abs(dy) < 38 && e.lungeCooldown <= 0) {
+          e.lungeCooldown = 2.6 + Math.random() * 1.8;
+          e.state = 'ATTACK';
+          e.stateTimer = 0.28;
+          const angle = Math.atan2(dy, dx);
+          e.vx = Math.cos(angle) * 290 * lvlScale;
+          e.vy = Math.sin(angle) * 200 * lvlScale;
+        } else if (dist > 56 || Math.abs(dy) > 24) {
+          const baseSpeed = e.kind === 'zombie' ? 105 : 138;
+          const speed = baseSpeed * e.speedMult * lvlScale;
+          if (tDist > 1) {
+            e.x += (tx / tDist) * speed * dt;
+            e.y += (ty / tDist) * speed * 0.85 * dt;
+          }
+        } else if (e.attackCooldown <= 0) {
+          e.attackCooldown = Math.max(0.85, 1.25 - this.levelIndex * 0.04);
+          this.damagePlayer(e.variant === 'brute' ? 16 : 11);
+        }
       }
 
       e.y = Math.max(FLOOR_TOP + 18, Math.min(FLOOR_BOTTOM, e.y));
@@ -757,7 +854,7 @@ export class SmoothCriminalEngine {
       if (b.stunTimer > 0) {
         b.stunTimer -= dt;
         if (b.stunTimer <= 0) {
-          b.shielded = true; // Re-engages guard for next dance round!
+          b.shielded = true;
         }
         continue;
       }
@@ -767,35 +864,33 @@ export class SmoothCriminalEngine {
       b.facing = dx >= 0 ? 1 : -1;
 
       if (b.attackPhase === 'IDLE') {
-        const speed = b.role === 'assassin' ? 145 : 95;
-        if (Math.hypot(dx, dy) > 140) {
+        const speed = b.role === 'assassin' ? 170 : 118;
+        if (Math.hypot(dx, dy) > 130) {
           b.x += Math.sign(dx) * speed * dt;
-          b.y += Math.sign(dy) * speed * 0.7 * dt;
+          b.y += Math.sign(dy) * speed * 0.78 * dt;
         }
         b.attackTimer -= dt;
         if (b.attackTimer <= 0) {
           b.attackPhase = 'TELEGRAPH';
-          b.attackTimer = 0.72;
+          b.attackTimer = 0.62;
         }
       } else if (b.attackPhase === 'TELEGRAPH') {
         b.attackTimer -= dt;
         if (b.attackTimer <= 0) {
           b.attackPhase = 'EXECUTING';
-          b.attackTimer = 0.55;
+          b.attackTimer = 0.56;
           this.executeBossAttack(b, level);
         }
       } else if (b.attackPhase === 'EXECUTING') {
         b.x += b.vx * dt;
         b.y += b.vy * dt;
-        // Charge collision (El Toro / Scarface / Asesino)
-        if (Math.abs(b.vx) > 200 && Math.hypot(b.x - p.x, b.y - p.y) < 58) {
+        if (Math.abs(b.vx) > 200 && Math.hypot(b.x - p.x, b.y - p.y) < 60) {
           if (p.action === 'LEAN') {
-            // Dodged bull/boss charge with 45° Lean!
             this.breakBossShield(b, '¡ESQUIVA 45° PERFECTA!');
             b.vx = 0;
             b.vy = 0;
           } else {
-            this.damagePlayer(16);
+            this.damagePlayer(18);
           }
         }
         b.attackTimer -= dt;
@@ -803,13 +898,13 @@ export class SmoothCriminalEngine {
           b.vx = 0;
           b.vy = 0;
           b.attackPhase = 'RECOVER';
-          b.attackTimer = 0.9;
+          b.attackTimer = 0.72;
         }
       } else {
         b.attackTimer -= dt;
         if (b.attackTimer <= 0) {
           b.attackPhase = 'IDLE';
-          b.attackTimer = 1.45;
+          b.attackTimer = 1.15;
         }
       }
 
@@ -1169,7 +1264,7 @@ export class SmoothCriminalEngine {
       beatWindowOpen: false,
     };
 
-    arcadeAudio.startMusic(136, true, true);
+    arcadeAudio.startMusic(136, true, true, 'cathedral');
     this.emitHud();
   }
 
